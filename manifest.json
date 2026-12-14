@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "小红书话题自动识别助手",
+  "version": "1.0.0",
+  "description": "读取剪贴板正文，自动插入小红书创作服务平台编辑器，并把每个 #话题 自动选中为官方蓝色话题标签。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "clipboardRead"
+  ],
+  "host_permissions": [
+    "https://creator.xiaohongshu.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "小红书话题自动识别助手"
+  }
+}

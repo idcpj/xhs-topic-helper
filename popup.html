@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小红书话题自动识别助手</title>
+  <style>
+    :root {
+      --xhs-red: #ff2442;
+      --xhs-red-dark: #e61633;
+      --text-main: #222;
+      --text-sub: #888;
+      --border: #ececec;
+      --bg: #fff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 380px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+        "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+    .wrap { padding: 16px; }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .logo {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ff2442, #ff6b81);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .title { font-size: 15px; font-weight: 600; }
+    .subtitle { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      resize: vertical;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      font-family: inherit;
+    }
+    textarea:focus {
+      border-color: var(--xhs-red);
+      box-shadow: 0 0 0 3px rgba(255, 36, 66, .12);
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin: 6px 2px 12px;
+    }
+    .confirm-btn {
+      width: 100%;
+      padding: 11px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, var(--xhs-red), var(--xhs-red-dark));
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform .05s, opacity .15s;
+    }
+    .confirm-btn:hover { opacity: .92; }
+    .confirm-btn:active { transform: scale(.98); }
+    .confirm-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      min-height: 16px;
+      text-align: center;
+      color: var(--text-sub);
+    }
+    .status.error { color: var(--xhs-red); }
+    .status.ok { color: #1a9e4b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo">薯</div>
+      <div>
+        <div class="title">小红书话题自动识别助手</div>
+        <div class="subtitle">已自动读取剪贴板，可预览/微调后再插入</div>
+      </div>
+    </div>
+
+    <textarea id="content" placeholder="这里会自动填充剪贴板里的正文（含 #话题），也可手动粘贴或修改…"></textarea>
+    <div class="hint">提示：请先停留在「小红书创作服务平台 - 发布笔记」页面，再点击下方按钮。</div>
+
+    <button id="confirmBtn" class="confirm-btn">确认插入并识别话题</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
