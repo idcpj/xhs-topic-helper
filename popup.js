@@ -216,21 +216,33 @@ async function insertIntoXhsEditor(options) {
   async function enableOriginalClaim() {
     if (!enableOriginal) return;
     await sleep(300); // 等正文渲染完再找开关
-    // 找包含“原创声明 / 声明原创”文字的节点，再向上找可点击的开关行
-    const all = [...document.querySelectorAll('div, span, label, li, p')];
-    const label = all.find((el) =>
-      el.children.length <= 3 &&
-      /(原创声明|声明原创)/.test(el.textContent) &&
-      isVisibleEl(el)
-    );
-    if (!label) { showToast('未找到原创声明开关，跳过'); return; }
-    // 优先点同行的 switch / checkbox，否则点文字本身
-    const row = label.closest('[class*="item"], [class*="row"], label, li, div') || label;
-    const sw = row.querySelector('[class*="switch"], [role="switch"], input[type="checkbox"]') || label;
-    const isOn = sw.classList.contains('is-on') || sw.classList.contains('active') ||
-                  sw.getAttribute('aria-checked') === 'true' || sw.checked === true;
-    if (!isOn) sw.click();
-    showToast(isOn ? '原创声明已开启' : '已开启原创声明');
+
+    // 小红书真实结构：
+    //   .custom-switch-card  → 内有 span.has-tips "原创声明"
+    //     .custom-switch-switch .d-switch.d-clickable  ← 点击区
+    //       .d-switch-box .d-switch-top
+    //         span.d-switch-simulator.unchecked|checked  ← 状态
+    const cards = [...document.querySelectorAll('.custom-switch-card, [class*="custom-switch"]')];
+    const card = cards.find((el) => /原创声明/.test(el.textContent) && isVisibleEl(el));
+    if (!card) { showToast('未找到原创声明开关，跳过'); return; }
+
+    const simulator = card.querySelector('.d-switch-simulator');
+    const isOn = simulator && !simulator.classList.contains('unchecked');
+    if (isOn) { showToast('原创声明已开启'); return; }
+
+    const clickable = card.querySelector('.d-switch.d-clickable') || card;
+    realClick(clickable);
+
+    // 点击后可能弹出确认框，等 1.5s 找「确认 / 同意 / 声明原创」按钮并点掉
+    const start = Date.now();
+    while (Date.now() - start < 1500) {
+      await sleep(60);
+      const btn = [...document.querySelectorAll('button, [class*="btn"], [class*="button"], span, div')]
+        .filter((el) => isVisibleEl(el) && el.children.length <= 2 &&
+          /^(确认|同意|确定|声明原创|我知道了)$/.test((el.textContent || '').trim()));
+      if (btn.length) { realClick(btn[btn.length - 1]); break; }
+    }
+    showToast('已开启原创声明');
   }
 
   /* ---------------- 模拟输入 ---------------- */
