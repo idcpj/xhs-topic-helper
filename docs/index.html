@@ -3,45 +3,150 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>隐私政策 · 小红书话题自动识别助手</title>
+<title>小红书话题自动识别助手 · 发笔记快人一步</title>
 <style>
-  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.8;color:#222;background:#fafafa}
-  h1{font-size:24px;border-bottom:2px solid #ff2442;padding-bottom:10px}
-  h2{font-size:18px;margin-top:28px;color:#ff2442}
-  .updated{color:#888;font-size:13px}
-  .card{background:#fff;border-radius:12px;padding:24px 28px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-  .en{color:#555;font-size:14px}
-  .ok{color:#1a9e4b;font-weight:600}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0a0a0c;
+    color: #f5f5f7;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* 背景光晕 */
+  .glow {
+    position: fixed; border-radius: 50%; filter: blur(120px); z-index: 0; pointer-events: none;
+  }
+  .glow.r { width: 500px; height: 500px; background: rgba(255,36,66,.25); top: -100px; right: -100px; }
+  .glow.b { width: 400px; height: 400px; background: rgba(80,120,255,.15); bottom: -100px; left: -100px; }
+
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* 导航 */
+  nav {
+    padding: 24px 0; display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; color: #a1a1a6;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #fff; }
+  .logo-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #ff2442, #ff6b81);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: #fff;
+  }
+  nav a:hover { color: #fff; }
+
+  /* Hero */
+  .hero { text-align: center; padding: 100px 0 80px; }
+  .eyebrow {
+    display: inline-block; font-size: 13px; letter-spacing: .1em; color: #ff6b81;
+    border: 1px solid rgba(255,36,66,.4); padding: 6px 14px; border-radius: 100px;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: clamp(40px, 7vw, 72px); font-weight: 700; letter-spacing: -0.02em;
+    line-height: 1.1; margin-bottom: 24px;
+  }
+  h1 .grad {
+    background: linear-gradient(90deg, #ff2442, #ff9a3c);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub {
+    font-size: clamp(16px, 2vw, 21px); color: #a1a1a6; max-width: 620px; margin: 0 auto 40px;
+  }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    padding: 14px 28px; border-radius: 100px; font-size: 16px; font-weight: 500;
+    transition: transform .15s, opacity .15s; display: inline-block;
+  }
+  .btn:hover { transform: scale(1.03); }
+  .btn.primary { background: #ff2442; color: #fff; }
+  .btn.ghost { border: 1px solid rgba(255,255,255,.2); color: #fff; }
+
+  /* 演示视频窗 */
+  .demo {
+    margin: 56px auto 0; max-width: 860px;
+    border-radius: 20px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,36,66,.15);
+  }
+  .demo video { width: 100%; display: block; background: #000; }
+
+  /* 特性卡片 */
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; padding: 40px 0 100px; }
+  .card {
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 20px; padding: 32px 28px; backdrop-filter: blur(10px);
+    transition: transform .2s, background .2s;
+  }
+  .card:hover { transform: translateY(-4px); background: rgba(255,255,255,.07); }
+  .card .icon { font-size: 28px; margin-bottom: 16px; }
+  .card h3 { font-size: 19px; font-weight: 600; margin-bottom: 8px; }
+  .card p { color: #a1a1a6; font-size: 15px; }
+
+  /* 底部 */
+  footer {
+    border-top: 1px solid rgba(255,255,255,.08); padding: 32px 0;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    color: #6e6e73; font-size: 13px;
+  }
+  footer a:hover { color: #fff; }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>隐私政策</h1>
-  <p><strong>插件名称：</strong>小红书话题自动识别助手</p>
-  <p class="updated">生效日期：2026-12-14</p>
+  <div class="glow r"></div>
+  <div class="glow b"></div>
 
-  <h2>我们收集什么</h2>
-  <p><span class="ok">我们不收集任何数据。</span></p>
-  <ul>
-    <li>没有账户系统；</li>
-    <li>没有遥测、统计、分析代码；</li>
-    <li>不通过网络上传任何内容。</li>
-  </ul>
+  <div class="container">
+    <nav>
+      <div class="logo"><div class="logo-mark">薯</div>小红书话题助手</div>
+      <div><a href="https://github.com/idcpj/xhs-topic-helper" target="_blank">源码 ↗</a></div>
+    </nav>
 
-  <h2>剪贴板数据</h2>
-  <p>当你主动点击扩展图标时，扩展会读取一次剪贴板内容，仅用于把它显示在弹窗文本框里、并在你点击「确认插入」后填入你当前打开的小红书发布页。剪贴板内容<strong>只在你的浏览器本地临时存在</strong>，不会被存储、不会被发送到任何服务器，关闭弹窗后即不再保留。</p>
+    <section class="hero">
+      <div class="eyebrow">CHROME EXTENSION · MANIFEST V3</div>
+      <h1>发笔记，<span class="grad">快人一步</span></h1>
+      <p class="sub">复制正文 → 打开插件 → 一键插入。每个 #话题 自动选中为蓝色官方标签，不用再手动点联想。</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/idcpj/xhs-topic-helper" target="_blank">获取插件</a>
+        <a class="btn ghost" href="https://github.com/idcpj/xhs-topic-helper" target="_blank">在 GitHub 查看</a>
+      </div>
 
-  <h2>运行范围</h2>
-  <p>扩展仅在你主动点击图标时、且当前页面为小红书创作平台（creator.xiaohongshu.com）时运行，不在其他网站工作。</p>
+      <div class="demo">
+        <video src="demo.mp4" autoplay muted loop playsinline controls poster=""></video>
+      </div>
+    </section>
 
-  <h2>第三方</h2>
-  <p>本扩展不与任何第三方共享数据。</p>
+    <section class="features">
+      <div class="card">
+        <div class="icon">📝</div>
+        <h3>智能填入</h3>
+        <p>自动读取剪贴板，支持「标题 / 正文」分区格式，标题、段落一次到位。</p>
+      </div>
+      <div class="card">
+        <div class="icon">#️⃣</div>
+        <h3>话题识别</h3>
+        <p>每个 #话题 自动触发联想并选中官方蓝色标签，省去逐个点击。</p>
+      </div>
+      <div class="card">
+        <div class="icon">🛡️</div>
+        <h3>原创声明</h3>
+        <p>一键勾选原创声明，插入完成自动处理，不遗漏任何一步。</p>
+      </div>
+    </section>
 
-  <h2>联系方式</h2>
-  <p>如有疑问，请通过 Chrome 网上应用店的开发者联系方式与我们联系。</p>
-
-  <hr style="margin-top:30px;border:none;border-top:1px solid #eee">
-  <p class="en"><strong>English:</strong> This extension collects no data. Clipboard content is read only at your explicit click, stays locally in your browser, and is never uploaded. It runs only on creator.xiaohongshu.com.</p>
-</div>
+    <footer>
+      <div>© 2026 小红书话题自动识别助手</div>
+      <div>
+        <a href="privacy.html">隐私政策</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/idcpj/xhs-topic-helper" target="_blank">GitHub</a>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>
