@@ -5,7 +5,7 @@ Chrome 插件（Manifest V3）。帮你把带 `#话题` 的正文一键填进小
 ## 怎么用
 
 1. 打开 `chrome://extensions/`，开右上角「开发者模式」。
-2. 点「加载已解压的扩展程序」，选这个文件夹。
+2. 点「加载已解压的扩展程序」，选 **`src/`** 文件夹（源码都在这里）。
 3. 平时发笔记：先复制好带 `#话题` 的正文 → 切到小红书发布页 → 点插件图标 → 弹窗里已自动填好剪贴板内容 → 点【确认插入并识别话题】。
 4. 剩下的正文和话题它自己搞定。
 
@@ -24,14 +24,21 @@ Chrome 插件（Manifest V3）。帮你把带 `#话题` 的正文一键填进小
 
 弹窗里的「自动勾选原创声明」开关，勾上后插入完成会顺手帮你把页面的原创声明点上。
 
-## 文件说明
+## 目录结构
 
 ```
-manifest.json   插件配置（权限）
-popup.html      弹窗界面
-popup.js        核心逻辑：读剪贴板、注入页面、识别并点击话题
+src/            插件源码（开发/加载用）
+  manifest.json  插件配置（权限）
+  popup.html     弹窗界面
+  popup.js       核心逻辑：读剪贴板、注入页面、识别并点击话题
+  icons/         图标
+dist/           打包产物（商店可上传的 zip）
+docs/           截图、宣传图、隐私政策页面（GitHub Pages 源）
+build-zip.sh    一键打包：从 src/ 生成 dist/ 下的 zip
 ```
+
+改完代码后跑 `bash build-zip.sh`，即可在 `dist/` 拿到最新的商店包。
 
 ## 以后小红书改版了怎么办
 
-插件靠页面里的 `#creator-editor-topic-container` 这个容器找话题候选。如果哪天话题点不中了，用 F12 检查新的候选框，把 `popup.js` 里 `TOPIC_CONTAINER` / `TOPIC_ITEM` 两个常量改成新的选择器即可。编辑器选择器在 `EDITOR_SELECTORS`。
+插件靠页面里的 `#creator-editor-topic-container` 这个容器找话题候选。如果哪天话题点不中了，用 F12 检查新的候选框，把 `src/popup.js` 里 `TOPIC_CONTAINER` / `TOPIC_ITEM` 两个常量改成新的选择器即可。编辑器选择器在 `EDITOR_SELECTORS`。
