@@ -1,3 +1,4 @@
 .pub-info.json
 *.zip
 .DS_Store
+docs/*.mp4
