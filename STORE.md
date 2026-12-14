@@ -26,7 +26,8 @@
 2. 自动识别「## 标题 / ## 正文」格式，把标题填进发布页标题框；
 3. 正文按顺序逐段填入，并保留原有的换行与段落；
 4. 自动把每个 #话题 选中为小红书官方蓝色话题标签，不用再手动点联想；
-5. 可选一键勾选「原创声明」。
+5. 可选一键勾选「原创声明」；
+6. 【批量排期】开启定时器后，第 1 篇立即发布，之后每发完一篇手动 +1，下一篇自动设定时到「次日 09:00」，适合 AI 批量生成、一天发一篇的节奏。
 
 【适合谁用】
 - 经常在小红书发笔记的创作者、自媒体运营；
@@ -61,6 +62,7 @@ Xiaohongshu Topic Auto-Filler helps creators post notes faster.
 * Inserts body text paragraph by paragraph, preserving line breaks.
 * Selects each #hashtag as an official blue topic tag automatically.
 * Optionally checks the "Original Declaration" switch.
+* Batch scheduling: with the timer on, the first note posts instantly, and each following note auto-schedules to 09:00 the next day — great for AI-generated batches, one post a day.
 
 Privacy: runs only when you click the icon, only on creator.xiaohongshu.com. No data is collected or uploaded.
 ```
@@ -73,6 +75,7 @@ Privacy: runs only when you click the icon, only on creator.xiaohongshu.com. No 
 |---|---|
 | `clipboardRead` | 仅在你主动点击扩展图标时读取剪贴板，用于填充正文。内容不离开你的浏览器。 |
 | `activeTab` / `scripting` | 在你点击图标的当下，向当前小红书发布页注入脚本以填入正文和话题。 |
+| `storage` | 仅在本地浏览器保存「排期定时器」的开关状态与计数，用于刷新页面后继续排期。不上传、不离开你的设备。 |
 | `host_permissions: creator.xiaohongshu.com` | 仅在小红书创作平台生效，不在其他网站运行。 |
 
 **数据收集声明**：本扩展**不收集**任何用户数据（无遥测、无统计、无上传）。后台 Data Privacy 勾选「不销售/收集任何数据」。

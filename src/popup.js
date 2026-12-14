@@ -8,6 +8,69 @@ const textarea = document.getElementById('content');
 const confirmBtn = document.getElementById('confirmBtn');
 const statusEl = document.getElementById('status');
 const originalToggle = document.getElementById('originalToggle');
+const timerToggle = document.getElementById('timerToggle');
+const timerPanel = document.getElementById('timerPanel');
+const timerInfo = document.getElementById('timerInfo');
+const incBtn = document.getElementById('incBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+/* ---------------- 排期定时器：状态与持久化 ---------------- */
+// 规则：开启即从 0 开始；0 = 立即发布（不碰定时）；
+// 每发完一篇手动 +1，下一篇 = 今天 + N 天的 09:00。
+let timerEnabled = false;
+let timerCount = 0;
+
+const STORE_KEYS = ['xhsTimerEnabled', 'xhsTimerCount'];
+
+function fmtTargetDate(offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const pad = (n) => String(n).padStart(2, '0');
+  return {
+    full: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 09:00`,
+    pretty: `${d.getMonth() + 1}月${d.getDate()}日 09:00`,
+  };
+}
+
+function renderTimerPanel() {
+  timerPanel.style.display = timerEnabled ? 'block' : 'none';
+  if (!timerEnabled) return;
+  if (timerCount <= 0) {
+    timerInfo.innerHTML = '本篇：<b>立即发布</b>（不设定时）。发完后点「+1」排下一篇。';
+  } else {
+    const t = fmtTargetDate(timerCount);
+    timerInfo.innerHTML = `本篇将自动设为定时发布：<b>${t.pretty}</b><br>（已排 ${timerCount} 天，发完点「+1」继续）`;
+  }
+}
+
+async function loadTimerState() {
+  const s = await chrome.storage.local.get(STORE_KEYS);
+  timerEnabled = !!s.xhsTimerEnabled;
+  timerCount = Number(s.xhsTimerCount) || 0;
+  timerToggle.checked = timerEnabled;
+  renderTimerPanel();
+}
+
+async function saveTimerState() {
+  await chrome.storage.local.set({ xhsTimerEnabled: timerEnabled, xhsTimerCount: timerCount });
+  renderTimerPanel();
+}
+
+timerToggle.addEventListener('change', async () => {
+  timerEnabled = timerToggle.checked;
+  if (timerEnabled) timerCount = 0; // 重新开启：清零重来
+  await saveTimerState();
+});
+
+incBtn.addEventListener('click', async () => {
+  timerCount += 1;
+  await saveTimerState();
+});
+
+resetBtn.addEventListener('click', async () => {
+  timerCount = 0;
+  await saveTimerState();
+});
 
 // 解析剪贴板格式：
 //   ## 标题
@@ -37,6 +100,7 @@ function parseContent(raw) {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+  await loadTimerState();
   try {
     const text = await navigator.clipboard.readText();
     if (text && text.trim()) {
@@ -62,6 +126,11 @@ confirmBtn.addEventListener('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id) throw new Error('未找到当前标签页');
     const { title, body } = parseContent(raw);
+    // 排期：开启且 count>0 时，本篇自动设定时；count=0 不碰定时
+    let scheduleText = null;
+    if (timerEnabled && timerCount > 0) {
+      scheduleText = fmtTargetDate(timerCount).full;
+    }
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: insertIntoXhsEditor,
@@ -69,6 +138,7 @@ confirmBtn.addEventListener('click', async () => {
         title,
         body,
         enableOriginal: originalToggle.checked,
+        scheduleText,
       }],
     });
     window.close();
@@ -93,6 +163,7 @@ async function insertIntoXhsEditor(options) {
   const rawText = options.body || '';
   const titleText = options.title || '';
   const enableOriginal = !!options.enableOriginal;
+  const scheduleText = options.scheduleText || ''; // 如 "2026-12-15 09:00"，空 = 不设定时
 
   /* ---------------- 选择器（已按小红书真实 DOM 校准） ---------------- */
   // 正文富文本编辑器（ProseMirror）
@@ -245,6 +316,44 @@ async function insertIntoXhsEditor(options) {
     showToast('已开启原创声明');
   }
 
+  /* ---------------- 定时发布 ---------------- */
+  // 真实 DOM（用户提供）：
+  //   开关卡  .custom-switch-card 内含 span.has-tips「定时发布」
+  //     .d-switch.d-clickable 点击区；.d-switch-simulator.unchecked = 关
+  //   时间框  .d-datepicker-input-filter input.d-text，值格式 "2026-12-14 18:38"
+  async function setupSchedulePublish() {
+    if (!scheduleText) return; // count=0：不碰定时，立即发布
+
+    await sleep(300);
+    const cards = [...document.querySelectorAll('.custom-switch-card')];
+    const card = cards.find((el) => /定时发布/.test(el.textContent) && isVisibleEl(el));
+    if (!card) { showToast('未找到定时发布开关，跳过定时'); return; }
+
+    const simulator = card.querySelector('.d-switch-simulator');
+    const isOn = simulator && !simulator.classList.contains('unchecked');
+    if (!isOn) {
+      realClick(card.querySelector('.d-switch.d-clickable') || card);
+      await sleep(900); // 等日期时间框渲染出来
+    }
+
+    const input = await waitFor(() => {
+      const el = document.querySelector('.d-datepicker-input-filter input.d-text')
+        || document.querySelector('.d-datepicker input');
+      return el && isVisibleEl(el) ? el : null;
+    }, 3000);
+    if (!input) { showToast('未找到定时时间框，跳过定时'); return; }
+
+    input.focus();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, scheduleText);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', keyCode: 13 }));
+    input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Enter', keyCode: 13 }));
+    input.blur();
+    showToast('已设定时发布：' + scheduleText);
+  }
+
   /* ---------------- 模拟输入 ---------------- */
   function insertText(text) {
     if (!text) return;
@@ -378,6 +487,7 @@ async function insertIntoXhsEditor(options) {
   }
 
   await enableOriginalClaim();
+  await setupSchedulePublish();
 
   showToast('全部完成 ✓');
   setTimeout(() => { if (toast) toast.remove(); }, 2500);

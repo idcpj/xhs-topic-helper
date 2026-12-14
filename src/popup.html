@@ -124,6 +124,38 @@
     }
     .status.error { color: var(--xhs-red); }
     .status.ok { color: #1a9e4b; }
+
+    /* 排期定时器面板 */
+    .timer-panel {
+      margin: 4px 2px 12px;
+      padding: 10px 12px;
+      background: #fff7f8;
+      border: 1px solid rgba(255, 36, 66, .18);
+      border-radius: 10px;
+    }
+    .timer-info { font-size: 12px; color: var(--text-main); line-height: 1.6; }
+    .timer-info b { color: var(--xhs-red); }
+    .timer-actions {
+      display: flex; gap: 8px; margin-top: 8px;
+    }
+    .mini-btn {
+      flex: 1;
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--xhs-red);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { opacity: .9; }
+    .mini-btn.ghost {
+      flex: none; padding: 7px 14px;
+      color: var(--text-sub);
+      background: #fff;
+      border: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -143,6 +175,20 @@
       <span class="slider"></span>
       <span class="switch-text">插入完成后，自动勾选「原创声明」</span>
     </label>
+
+    <label class="switch-row" for="timerToggle">
+      <input type="checkbox" id="timerToggle" />
+      <span class="slider"></span>
+      <span class="switch-text">启用排期定时器（批量发文用）</span>
+    </label>
+
+    <div id="timerPanel" class="timer-panel" style="display:none">
+      <div class="timer-info" id="timerInfo"></div>
+      <div class="timer-actions">
+        <button id="incBtn" class="mini-btn" type="button">发完一篇，+1 下一篇</button>
+        <button id="resetBtn" class="mini-btn ghost" type="button">重置</button>
+      </div>
+    </div>
 
     <div class="hint">提示：请先停留在「小红书创作服务平台 - 发布笔记」页面，再点击下方按钮。</div>
 
