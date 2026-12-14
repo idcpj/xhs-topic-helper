@@ -7,6 +7,34 @@
 const textarea = document.getElementById('content');
 const confirmBtn = document.getElementById('confirmBtn');
 const statusEl = document.getElementById('status');
+const originalToggle = document.getElementById('originalToggle');
+
+// 解析剪贴板格式：
+//   ## 标题
+//   标题文字（可多行）
+//   ## 正文（含标签）
+//   正文…
+// 若无「## 标题」分区，则整体当正文
+function parseContent(raw) {
+  const lines = raw.split('\n');
+  let title = '';
+  let body = raw;
+  const titleIdx = lines.findIndex((l) => /^#{1,4}\s*标题/.test(l.trim()));
+  if (titleIdx !== -1) {
+    const titleLines = [];
+    let i = titleIdx + 1;
+    while (i < lines.length && !lines[i].trim()) i++;
+    while (i < lines.length && !/^#{1,4}\s/.test(lines[i].trim()) && lines[i].trim()) {
+      titleLines.push(lines[i].trim());
+      i++;
+    }
+    title = titleLines.join(' ').trim();
+    const bodyIdx = lines.findIndex((l, j) => j > titleIdx && /^#{1,4}\s*正文/.test(l.trim()));
+    const bodyStart = bodyIdx !== -1 ? bodyIdx + 1 : i;
+    body = lines.slice(bodyStart).join('\n').trim();
+  }
+  return { title, body };
+}
 
 window.addEventListener('DOMContentLoaded', async () => {
   try {
@@ -23,8 +51,8 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 confirmBtn.addEventListener('click', async () => {
-  const text = textarea.value;
-  if (!text || !text.trim()) {
+  const raw = textarea.value;
+  if (!raw || !raw.trim()) {
     setStatus('请先输入或粘贴正文内容', 'error');
     return;
   }
@@ -33,10 +61,15 @@ confirmBtn.addEventListener('click', async () => {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id) throw new Error('未找到当前标签页');
+    const { title, body } = parseContent(raw);
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: insertIntoXhsEditor,
-      args: [text],
+      args: [{
+        title,
+        body,
+        enableOriginal: originalToggle.checked,
+      }],
     });
     window.close();
   } catch (e) {
@@ -54,8 +87,12 @@ function setStatus(msg, type) {
 /* ============================================================
  * 注入到页面隔离世界执行的自包含脚本
  * ============================================================ */
-async function insertIntoXhsEditor(rawText) {
+async function insertIntoXhsEditor(options) {
   'use strict';
+
+  const rawText = options.body || '';
+  const titleText = options.title || '';
+  const enableOriginal = !!options.enableOriginal;
 
   /* ---------------- 选择器（已按小红书真实 DOM 校准） ---------------- */
   // 正文富文本编辑器（ProseMirror）
@@ -63,6 +100,16 @@ async function insertIntoXhsEditor(rawText) {
     '.ProseMirror[contenteditable="true"]',
     'div[contenteditable="true"]',
     '[contenteditable="plaintext-only"]',
+  ];
+
+  // 标题输入框候选（小红书发布页顶部的标题框）
+  const TITLE_SELECTORS = [
+    'input[placeholder*="标题"]',
+    'textarea[placeholder*="标题"]',
+    'input[id*="title" i]',
+    'textarea[id*="title" i]',
+    '.title-input input',
+    'div[class*="title"] input',
   ];
 
   // ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
@@ -132,6 +179,59 @@ async function insertIntoXhsEditor(rawText) {
     sel.addRange(range);
   }
   placeCaretAtEnd(editor);
+
+  /* ---------------- 填写标题 ---------------- */
+  function isVisibleEl(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+  }
+
+  function findTitleInput() {
+    for (const sel of TITLE_SELECTORS) {
+      const el = [...document.querySelectorAll(sel)].find(isVisibleEl);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  function fillTitle() {
+    if (!titleText) return;
+    const input = findTitleInput();
+    if (!input) { showToast('未找到标题框，跳过填标题'); return; }
+    input.focus();
+    // 用原生 setter 触发框架（Vue/React）状态同步
+    const proto = input.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    setter.call(input, titleText);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    showToast('已填入标题：' + titleText);
+  }
+
+  fillTitle();
+
+  /* ---------------- 勾选原创声明 ---------------- */
+  async function enableOriginalClaim() {
+    if (!enableOriginal) return;
+    await sleep(300); // 等正文渲染完再找开关
+    // 找包含“原创声明 / 声明原创”文字的节点，再向上找可点击的开关行
+    const all = [...document.querySelectorAll('div, span, label, li, p')];
+    const label = all.find((el) =>
+      el.children.length <= 3 &&
+      /(原创声明|声明原创)/.test(el.textContent) &&
+      isVisibleEl(el)
+    );
+    if (!label) { showToast('未找到原创声明开关，跳过'); return; }
+    // 优先点同行的 switch / checkbox，否则点文字本身
+    const row = label.closest('[class*="item"], [class*="row"], label, li, div') || label;
+    const sw = row.querySelector('[class*="switch"], [role="switch"], input[type="checkbox"]') || label;
+    const isOn = sw.classList.contains('is-on') || sw.classList.contains('active') ||
+                  sw.getAttribute('aria-checked') === 'true' || sw.checked === true;
+    if (!isOn) sw.click();
+    showToast(isOn ? '原创声明已开启' : '已开启原创声明');
+  }
 
   /* ---------------- 模拟输入 ---------------- */
   function insertText(text) {
@@ -264,6 +364,8 @@ async function insertIntoXhsEditor(rawText) {
       showToast(`已识别 ${done}/${tags} 个话题`);
     }
   }
+
+  await enableOriginalClaim();
 
   showToast('全部完成 ✓');
   setTimeout(() => { if (toast) toast.remove(); }, 2500);
